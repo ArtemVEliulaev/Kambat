@@ -102,7 +102,7 @@ function dither(cx2=c,DW=LW,DH=LH,amp=1,L=LUT){
 
 
 /* ---- assets ---- */
-const BUILD='106',VQ=BUILD==='dev'?'':'?v='+BUILD,BOOTIMG=[];
+const BUILD='107',VQ=BUILD==='dev'?'':'?v='+BUILD,BOOTIMG=[];
 const img=(s,lazy)=>{const i=new Image();i.src=s+VQ;if(!lazy)BOOTIMG.push(i);return i};
 const KH=img('kachan_head_hd.png'),KBN=img('kaban_card.jpg'),KBH=img('kaban_head_hd.png'),KBB=img('kaban_body.png'),KZ=img('karz_card.jpg'),KZH=img('karz_head_hd.png'),KZB=img('karz_body.png'),KB=img('kachan_body.png'),KF=img('kachan_front_full.png'),KBG=img('kachan_card.jpg'),KRC=img('korean_card.jpg'),KRH=img('korean_head_hd.png'),BZC=img('bezos_card.jpg'),BZH=img('bezos_head_hd.png'),GJC=img('georg_card.jpg'),GJH=img('georg_head_hd.png'),STC=img('starshak_card.jpg'),STH=img('starshak_head_hd.png');
 let SIL=null,INFO=[],HEADS=[],HDok=true,CUR=0;
@@ -1113,13 +1113,13 @@ function netUI(step,arg){if(!NUI){NUI=document.createElement('div');NUI.id='netu
    b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('dn');send('keydown',k)});
    const up=()=>{if(!b.classList.contains('dn'))return;b.classList.remove('dn');send('keyup',k)};
    b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up)}
- const fs=document.getElementById('fs');
+ const fs=document.getElementById('fs');const CANFS=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
  const goFull=()=>{const el=document.documentElement;try{const p=(el.requestFullscreen||el.webkitRequestFullscreen).call(el,{navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}}).catch(()=>{})}catch(_){}};
  fs.addEventListener('click',goFull);
  // every tap on the game brings full screen back (after switching to Telegram to send a code, etc.) — not taps on the code fields/buttons
  addEventListener('pointerdown',e=>{if(TOUCH&&!document.fullscreenElement&&!(e.target.closest&&e.target.closest('#netui textarea,#netui button,#fs')))goFull()});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)fs.classList.toggle('on',TOUCH&&!document.fullscreenElement)});
- setInterval(()=>{pad.classList.toggle('on',TOUCH&&mode==='fight');pad.classList.toggle('solo',VS==='bot'||NET.on);fs.classList.toggle('on',!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)},300);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)fs.classList.toggle('on',CANFS&&!document.fullscreenElement)});
+ setInterval(()=>{pad.classList.toggle('on',TOUCH&&mode==='fight');pad.classList.toggle('solo',VS==='bot'||NET.on);fs.classList.toggle('on',CANFS&&!document.fullscreenElement&&!document.webkitFullscreenElement&&!matchMedia('(display-mode: fullscreen)').matches)},300);
  addEventListener('contextmenu',e=>e.preventDefault());}
 function wrap(t,max){const out=[];for(const para of t.split('\n')){let line='';for(const w of para.split(' ')){const tryl=line?line+' '+w:w;if(ctx.measureText(tryl).width>max&&line){out.push(line);line=w}else line=tryl}out.push(line)}return out}
 function drawInfo(it){
@@ -1135,7 +1135,7 @@ requestAnimationFrame(frame);
 }
 
 </script>
-<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+<script>if("serviceWorker" in navigator){let had=!!navigator.serviceWorker.controller,done=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}had=true});addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 </script>
 <script>{let ev=null;const b=document.getElementById("inst");addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;b.style.display="block"});b.addEventListener("click",async()=>{if(!ev)return;ev.prompt();await ev.userChoice.catch(()=>{});ev=null;b.style.display="none"});addEventListener("appinstalled",()=>{ev=null;b.style.display="none"});setInterval(()=>{b.style.display=ev&&window.__gm&&window.__gm()==="menu"?"block":"none"},300)}</script>
 </body>
