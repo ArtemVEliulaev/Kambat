@@ -102,7 +102,7 @@ function dither(cx2=c,DW=LW,DH=LH,amp=1,L=LUT){
 
 
 /* ---- assets ---- */
-const BUILD='108',VQ=BUILD==='dev'?'':'?v='+BUILD,BOOTIMG=[];
+const BUILD='109',VQ=BUILD==='dev'?'':'?v='+BUILD,BOOTIMG=[];
 const img=(s,lazy)=>{const i=new Image();i.src=s+VQ;if(!lazy)BOOTIMG.push(i);return i};
 const KH=img('kachan_head_hd.png'),KBN=img('kaban_card.jpg'),KBH=img('kaban_head_hd.png'),KBB=img('kaban_body.png'),KZ=img('karz_card.jpg'),KZH=img('karz_head_hd.png'),KZB=img('karz_body.png'),KB=img('kachan_body.png'),KF=img('kachan_front_full.png'),KBG=img('kachan_card.jpg'),KRC=img('korean_card.jpg'),KRH=img('korean_head_hd.png'),BZC=img('bezos_card.jpg'),BZH=img('bezos_head_hd.png'),GJC=img('georg_card.jpg'),GJH=img('georg_head_hd.png'),STC=img('starshak_card.jpg'),STH=img('starshak_head_hd.png');
 let SIL=null,INFO=[],HEADS=[],HDok=true,CUR=0;
@@ -1019,7 +1019,12 @@ async function codeIn(t){const m=String(t||'').replace(/\s+/g,'').match(/KMB([0-
 function slimSdp(sdp){return sdp.split('\r\n').filter(l=>l&&!/^a=(extmap|msid-semantic|ice-options)/.test(l)).join('\r\n')+'\r\n'}
 function waitIce(pc){return new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,3000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})})}
 function newPC(cert){const pc=new RTCPeerConnection(cert?{iceServers:ICE,certificates:[cert]}:{iceServers:ICE});
-  pc.addEventListener('connectionstatechange',()=>{if(pc!==NET.pc)return;if(pc.connectionState==='failed'||pc.connectionState==='closed')netLost()});return pc}
+  pc.addEventListener('connectionstatechange',()=>{if(pc!==NET.pc)return;const s=pc.connectionState;if(s==='failed'||s==='closed'){if(NET.on)netLost();else netRevive()}});return pc}
+/* not connected yet and the attempt timed out (the other phone hasn't pasted the code yet, or this one was in Telegram):
+   quietly build the same connection again — same certificate and login, so the code already sent stays valid */
+let revT=0;async function netRevive(){const S=nsGet();if(!S||mode!=='net'||NET.on||performance.now()-revT<1500)return;revT=performance.now();
+  try{if(S.role==='host'){await netHost(S);if(S.ans)await netHostAnswer(S.ans)}else await netJoin(S.off,S)}catch(_){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden||NET.on||mode!=='net')return;const pc=NET.pc;if(!pc||['failed','closed','disconnected'].includes(pc.connectionState))netRevive()});
 function setupCh(ch){NET[ch.label]=ch;ch.onmessage=e=>{try{netMsg(JSON.parse(e.data),ch.label)}catch(_){}};
   ch.onopen=()=>{if(NET.g&&NET.c&&NET.g.readyState==='open'&&NET.c.readyState==='open')netConnected()};ch.onclose=()=>{if(NET.on)netLost()}}
 /* surviving a reload: leaving for Telegram can make the phone reload the page. The DTLS certificate (IndexedDB) and the
