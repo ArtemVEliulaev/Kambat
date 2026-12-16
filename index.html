@@ -102,7 +102,7 @@ function dither(cx2=c,DW=LW,DH=LH,amp=1,L=LUT){
 
 
 /* ---- assets ---- */
-const BUILD='107',VQ=BUILD==='dev'?'':'?v='+BUILD,BOOTIMG=[];
+const BUILD='108',VQ=BUILD==='dev'?'':'?v='+BUILD,BOOTIMG=[];
 const img=(s,lazy)=>{const i=new Image();i.src=s+VQ;if(!lazy)BOOTIMG.push(i);return i};
 const KH=img('kachan_head_hd.png'),KBN=img('kaban_card.jpg'),KBH=img('kaban_head_hd.png'),KBB=img('kaban_body.png'),KZ=img('karz_card.jpg'),KZH=img('karz_head_hd.png'),KZB=img('karz_body.png'),KB=img('kachan_body.png'),KF=img('kachan_front_full.png'),KBG=img('kachan_card.jpg'),KRC=img('korean_card.jpg'),KRH=img('korean_head_hd.png'),BZC=img('bezos_card.jpg'),BZH=img('bezos_head_hd.png'),GJC=img('georg_card.jpg'),GJH=img('georg_head_hd.png'),STC=img('starshak_card.jpg'),STH=img('starshak_head_hd.png');
 let SIL=null,INFO=[],HEADS=[],HDok=true,CUR=0;
@@ -962,7 +962,7 @@ function bootScreen(dt){BOOT.t+=dt;const n=BOOTIMG.length,d=BOOTIMG.filter(i=>i.
   c.font=`40px ${PAINT}`;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#3d0608';c.fillText('КАМБАТ',LW/2,LH/2-36);c.fillStyle='#a3122a';c.fillText('КАМБАТ',LW/2,LH/2-38);
   c.fillStyle='#1a1010';c.fillRect(LW/2-120,LH/2+14,240,8);c.fillStyle='#a3122a';c.fillRect(LW/2-120,LH/2+14,240*k,8);c.strokeStyle='#552a28';c.strokeRect(LW/2-120.5,LH/2+13.5,241,9);
   txt('ЗАГРУЗКА',LW/2,LH/2+38,8,'#857b68','center',false);
-  if((k>=1&&BOOT.t>.5)||BOOT.t>25){BOOT=null;mt=0}}
+  if((k>=1&&BOOT.t>.5)||BOOT.t>25){BOOT=null;mt=0;const S=nsGet();if(S){mode='net';netUI(S.role==='host'?'host':'join',{restore:S})}}}
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;mt+=dt;
   P.forEach(p=>{if(p.a>0)p.a=Math.max(0,p.a-dt*3.2)});HEADS=[];INFO=[];
@@ -1018,21 +1018,36 @@ async function codeOut(o){return 'KMB'+await zipS(JSON.stringify(o))}
 async function codeIn(t){const m=String(t||'').replace(/\s+/g,'').match(/KMB([0-9][A-Za-z0-9_-]+)/);if(!m)throw new Error('code');return JSON.parse(await unzipS(m[1]))}
 function slimSdp(sdp){return sdp.split('\r\n').filter(l=>l&&!/^a=(extmap|msid-semantic|ice-options)/.test(l)).join('\r\n')+'\r\n'}
 function waitIce(pc){return new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,3000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})})}
-function newPC(){const pc=new RTCPeerConnection({iceServers:ICE});
+function newPC(cert){const pc=new RTCPeerConnection(cert?{iceServers:ICE,certificates:[cert]}:{iceServers:ICE});
   pc.addEventListener('connectionstatechange',()=>{if(pc!==NET.pc)return;if(pc.connectionState==='failed'||pc.connectionState==='closed')netLost()});return pc}
 function setupCh(ch){NET[ch.label]=ch;ch.onmessage=e=>{try{netMsg(JSON.parse(e.data),ch.label)}catch(_){}};
   ch.onopen=()=>{if(NET.g&&NET.c&&NET.g.readyState==='open'&&NET.c.readyState==='open')netConnected()};ch.onclose=()=>{if(NET.on)netLost()}}
-async function netHost(){netClose(false,false);NET.host=true;NET.me=0;const pc=NET.pc=newPC();
+/* surviving a reload: leaving for Telegram can make the phone reload the page. The DTLS certificate (IndexedDB) and the
+   ICE login (ufrag/pwd, put into our own SDP) are kept, so a rebuilt connection matches the code the friend already has. */
+const NSKEY='kambat_net';
+function nsGet(){try{const o=JSON.parse(localStorage.getItem(NSKEY)||'null');return o&&Date.now()-o.t<30*60e3?o:null}catch(_){return null}}
+function nsSet(o){try{if(o)localStorage.setItem(NSKEY,JSON.stringify({...o,t:Date.now()}));else localStorage.removeItem(NSKEY)}catch(_){}}
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('kambat',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function kvGet(k){const db=await idb();return new Promise(r=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}
+async function kvSet(k,v){const db=await idb();return new Promise(r=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>r(true);t.onerror=()=>r(false)})}
+async function netCert(reuse){let c=null;if(reuse)try{c=await kvGet('cert')}catch(_){}
+  if(!c||!c.expires||c.expires<Date.now()+3600e3){c=await RTCPeerConnection.generateCertificate({name:'ECDSA',namedCurve:'P-256'});try{await kvSet('cert',c)}catch(_){}}return c}
+const rnd=n=>{const A='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',u=crypto.getRandomValues(new Uint8Array(n));let r='';for(const x of u)r+=A[x%62];return r};
+const munge=(sdp,cr)=>sdp.replace(/a=ice-ufrag:[^\r\n]*/g,'a=ice-ufrag:'+cr.u).replace(/a=ice-pwd:[^\r\n]*/g,'a=ice-pwd:'+cr.p);
+async function setLocal(pc,d,cr){try{await pc.setLocalDescription({type:d.type,sdp:munge(d.sdp,cr)});return true}catch(_){await pc.setLocalDescription(d);return false}}
+async function netHost(S){netClose(false,false);NET.host=true;NET.me=0;const cert=await netCert(!!S),cr=S&&S.cr||{u:rnd(8),p:rnd(24)};const pc=NET.pc=newPC(cert);
   setupCh(pc.createDataChannel('g',{ordered:false,maxRetransmits:0}));setupCh(pc.createDataChannel('c',{ordered:true}));
-  await pc.setLocalDescription(await pc.createOffer());await waitIce(pc);return codeOut({t:'o',s:slimSdp(pc.localDescription.sdp)})}
-async function netHostAnswer(txt){const d=await codeIn(txt);if(d.t!=='a')throw new Error('kind');await NET.pc.setRemoteDescription({type:'answer',sdp:d.s})}
-async function netJoin(txt){const d=await codeIn(txt);if(d.t!=='o')throw new Error('kind');netClose(false,false);NET.host=false;NET.me=1;const pc=NET.pc=newPC();
-  pc.ondatachannel=e=>setupCh(e.channel);await pc.setRemoteDescription({type:'offer',sdp:d.s});await pc.setLocalDescription(await pc.createAnswer());await waitIce(pc);
-  return codeOut({t:'a',s:slimSdp(pc.localDescription.sdp)})}
+  await setLocal(pc,await pc.createOffer(),cr);await waitIce(pc);
+  const code=S&&S.code||await codeOut({t:'o',s:slimSdp(pc.localDescription.sdp)});nsSet({role:'host',cr,code,ans:S&&S.ans||''});return code}
+async function netHostAnswer(txt){const d=await codeIn(txt);if(d.t!=='a')throw new Error('kind');const S=nsGet();if(S)nsSet({...S,ans:txt});await NET.pc.setRemoteDescription({type:'answer',sdp:d.s})}
+async function netJoin(txt,S){const d=await codeIn(txt);if(d.t!=='o')throw new Error('kind');netClose(false,false);NET.host=false;NET.me=1;
+  const cert=await netCert(!!S),cr=S&&S.cr||{u:rnd(8),p:rnd(24)};const pc=NET.pc=newPC(cert);
+  pc.ondatachannel=e=>setupCh(e.channel);await pc.setRemoteDescription({type:'offer',sdp:d.s});await setLocal(pc,await pc.createAnswer(),cr);await waitIce(pc);
+  const code=S&&S.code||await codeOut({t:'a',s:slimSdp(pc.localDescription.sdp)});nsSet({role:'guest',cr,code,off:txt});return code}
 function netSend(m,l='c'){const ch=NET[l];if(ch&&ch.readyState==='open')try{ch.send(JSON.stringify(m))}catch(_){}}
 function netClose(bye,ui=true){if(bye)netSend({t:'bye'});try{NET.pc&&NET.pc.close()}catch(_){}clearInterval(NET.pingT);
   Object.assign(NET,{on:false,pc:null,g:null,c:null,q:[],ready:false,remReady:false});if(ui)netUI(null)}
-function netConnected(){if(NET.on)return;NET.on=true;NET.rtt=NET.rtt||80;VS='pvp';
+function netConnected(){if(NET.on)return;NET.on=true;nsSet(null);NET.rtt=NET.rtt||80;VS='pvp';
   NET.pingT=setInterval(()=>{if(mode!=='fight')netSend({t:'p',ts:performance.now()})},700);netUI(null);P.forEach(p=>{p.locked=false});netToSelect(false)}
 function netLost(){if(!NET.pc)return;const was=NET.on;netClose(false);if(was||mode==='net'){mode='net';netUI('lost')}}
 function netLeave(){netClose(true);mode='play';mt=0}
@@ -1099,14 +1114,16 @@ function netUI(step,arg){if(!NUI){NUI=document.createElement('div');NUI.id='netu
     lost:`<h1>СВЯЗЬ ПОТЕРЯНА</h1><p>Соединение с другом оборвалось.</p>${B('nh','СОЗДАТЬ НОВЫЙ БОЙ','big')}${B('nj','ПОДКЛЮЧИТЬСЯ','big')}${B('nb','В МЕНЮ')}`};
   NUI.innerHTML=`<div class="box">${H[step]}</div>`;const $=id=>NUI.querySelector('#'+id),st=t=>{const e=$('st');if(e)e.textContent=t};
   const on=(id,fn)=>{const e=$(id);if(e)e.onclick=fn};
-  on('nh',()=>netUI('host'));on('nj',()=>netUI('join'));on('nb',()=>{netClose(true);netUI(null);mode='play';mt=0});
+  on('nh',()=>netUI('host'));on('nj',()=>netUI('join'));on('nb',()=>{netClose(true);nsSet(null);netUI(null);mode='play';mt=0});
   const copy=async()=>{const t=$('code').value;if(!t)return;try{await navigator.clipboard.writeText(t);st('Код скопирован — отправь его другу')}catch(_){$('code').select();try{document.execCommand('copy');st('Код скопирован')}catch(__){st('Выдели код и скопируй вручную')}}};
   const share=async()=>{const t=$('code').value;if(!t)return;try{if(navigator.share)await navigator.share({text:t});else copy()}catch(_){}};
   const paste=async(id)=>{try{const t=await navigator.clipboard.readText();if(t)$(id).value=t}catch(_){$(id).focus();st('Зажми поле и выбери «Вставить»')}};
   on('cp',copy);on('sh',share);
-  if(step==='host'){on('ps',()=>paste('ans'));netHost().then(c=>{$('code').value=c;st('Ждём код друга…')}).catch(e=>st(netErr(e)));
+  const RS=arg&&arg.restore;
+  if(step==='host'){on('ps',()=>paste('ans'));if(RS&&RS.ans)$('ans').value=RS.ans;netHost(RS).then(c=>{$('code').value=c;st(RS?'Страница перезагрузилась — код тот же, продолжай':'Ждём код друга…')}).catch(e=>st(netErr(e)));
     on('go',async()=>{try{st('Подключаюсь…');await netHostAnswer($('ans').value);st('Подключаюсь… (если долго — оба проверьте интернет)')}catch(_){st('Это не тот код. Нужен ОТВЕТНЫЙ код друга.')}})}
-  if(step==='join'){on('ps',()=>paste('off'));on('go',async()=>{try{st('Создаю ответный код…');const c=await netJoin($('off').value);$('step2').style.display='';$('code').value=c;st('Отправь ответный код. Бой начнётся сам, когда друг его вставит.')}catch(e){st(e&&e.message==='code'||e&&e.message==='kind'?'Это не тот код. Вставь код, который создал друг.':netErr(e))}})}}
+  if(step==='join'){on('ps',()=>paste('off'));if(RS){$('off').value=RS.off;$('step2').style.display='';netJoin(RS.off,RS).then(c=>{$('code').value=c;st('Страница перезагрузилась — код тот же. Отправь его другу, если ещё не отправил.')}).catch(e=>st(netErr(e)))}
+    on('go',async()=>{try{st('Создаю ответный код…');const c=await netJoin($('off').value);$('step2').style.display='';$('code').value=c;st('Отправь ответный код. Бой начнётся сам, когда друг его вставит.')}catch(e){st(e&&e.message==='code'||e&&e.message==='kind'?'Это не тот код. Вставь код, который создал друг.':netErr(e))}})}}
 {const pad=document.getElementById('pad');
  const send=(type,code)=>dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));
  for(const b of pad.querySelectorAll('button')){const k=b.dataset.k;
@@ -1135,7 +1152,7 @@ requestAnimationFrame(frame);
 }
 
 </script>
-<script>if("serviceWorker" in navigator){let had=!!navigator.serviceWorker.controller,done=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done){done=true;location.reload()}had=true});addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
+<script>if("serviceWorker" in navigator){let had=!!navigator.serviceWorker.controller,done=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!done&&(!window.__gm||window.__gm()==="menu")){done=true;location.reload()}had=true});addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}
 </script>
 <script>{let ev=null;const b=document.getElementById("inst");addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;b.style.display="block"});b.addEventListener("click",async()=>{if(!ev)return;ev.prompt();await ev.userChoice.catch(()=>{});ev=null;b.style.display="none"});addEventListener("appinstalled",()=>{ev=null;b.style.display="none"});setInterval(()=>{b.style.display=ev&&window.__gm&&window.__gm()==="menu"?"block":"none"},300)}</script>
 </body>
