@@ -102,7 +102,7 @@ function dither(cx2=c,DW=LW,DH=LH,amp=1,L=LUT){
 
 
 /* ---- assets ---- */
-const BUILD='110',VQ=BUILD==='dev'?'':'?v='+BUILD,BOOTIMG=[];
+const BUILD='111',VQ=BUILD==='dev'?'':'?v='+BUILD,BOOTIMG=[];
 const img=(s,lazy)=>{const i=new Image();i.src=s+VQ;if(!lazy)BOOTIMG.push(i);return i};
 const KH=img('kachan_head_hd.png'),KBN=img('kaban_card.jpg'),KBH=img('kaban_head_hd.png'),KBB=img('kaban_body.png'),KZ=img('karz_card.jpg'),KZH=img('karz_head_hd.png'),KZB=img('karz_body.png'),KB=img('kachan_body.png'),KF=img('kachan_front_full.png'),KBG=img('kachan_card.jpg'),KRC=img('korean_card.jpg'),KRH=img('korean_head_hd.png'),BZC=img('bezos_card.jpg'),BZH=img('bezos_head_hd.png'),GJC=img('georg_card.jpg'),GJH=img('georg_head_hd.png'),STC=img('starshak_card.jpg'),STH=img('starshak_head_hd.png');
 let SIL=null,INFO=[],HEADS=[],HDok=true,CUR=0;
@@ -1015,8 +1015,22 @@ async function zipS(str){const raw=new TextEncoder().encode(str);let b=raw,pre='
 async function unzipS(code){const pre=code[0];let c=code.slice(1).replace(/-/g,'+').replace(/_/g,'/');while(c.length%4)c+='=';
   const b=Uint8Array.from(atob(c),ch=>ch.charCodeAt(0));if(pre==='0')return new TextDecoder().decode(b);
   const ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();w.write(b);w.close();return new TextDecoder().decode(await new Response(ds.readable).arrayBuffer())}
-async function codeOut(o){return 'KMB'+await zipS(JSON.stringify(o))}
-async function codeIn(t){const m=String(t||'').replace(/\s+/g,'').match(/KMB([0-9][A-Za-z0-9_-]+)/);if(!m)throw new Error('code');return JSON.parse(await unzipS(m[1]))}
+const b64u=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return Uint8Array.from(atob(t),c=>c.charCodeAt(0))};
+function sdpPack(o){const S=o.s,fp=(S.match(/a=fingerprint:sha-256 ([0-9A-Fa-f:]+)/)||[])[1],u=(S.match(/a=ice-ufrag:(\S+)/)||[])[1],pw=(S.match(/a=ice-pwd:(\S+)/)||[])[1];
+  if(!fp||!u||!pw)return null;const C=[];
+  for(const m of S.matchAll(/a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ (host|srflx|relay)/gi)){const k=m[3][0];if(!C.some(c=>c[1]===m[1]&&c[2]===m[2]))C.push([k,m[1],m[2]])}
+  C.sort((a,b)=>'shr'.indexOf(a[0])-'shr'.indexOf(b[0]));
+  return [o.t,b64u(fp.split(':').map(h=>parseInt(h,16))),u,pw,C.slice(0,5).map(c=>c.join(' ')).join(',')].join('|')}
+function sdpUnpack(t){const [k,fp,u,pw,cs]=t.split('|');const F=[...ub64(fp)].map(x=>x.toString(16).padStart(2,'0').toUpperCase()).join(':');
+  const L=['v=0','o=- '+(Date.now()%1e9)+' 2 IN IP4 127.0.0.1','s=-','t=0 0','a=group:BUNDLE 0','m=application 9 UDP/DTLS/SCTP webrtc-datachannel','c=IN IP4 0.0.0.0'];
+  (cs?cs.split(','):[]).forEach((c,q)=>{const[ty,ip,port]=c.split(' '),T={h:'host',s:'srflx',r:'relay'}[ty],pr=ty==='h'?2122260223-q:1686052607-q;
+    L.push(`a=candidate:${q+1} 1 udp ${pr} ${ip} ${port} typ ${T}`+(ty==='h'?'':' raddr 0.0.0.0 rport 0')+' generation 0')});
+  L.push('a=ice-ufrag:'+u,'a=ice-pwd:'+pw,'a=fingerprint:sha-256 '+F,'a=setup:'+(k==='o'?'actpass':'active'),'a=mid:0','a=sctp-port:5000','a=max-message-size:262144');
+  return {t:k,s:L.join('\r\n')+'\r\n'}}
+async function codeOut(o){const p=sdpPack(o);if(p)return 'KMB2'+b64u(new TextEncoder().encode(p));return 'KMB'+await zipS(JSON.stringify(o))}
+async function codeIn(t){const m=String(t||'').replace(/\s+/g,'').match(/KMB([0-9])([A-Za-z0-9_-]+)/);if(!m)throw new Error('code');
+  try{if(m[1]==='2')return sdpUnpack(new TextDecoder().decode(ub64(m[2])));return JSON.parse(await unzipS(m[1]+m[2]))}catch(_){throw new Error('broken')}}
 function slimSdp(sdp){return sdp.split('\r\n').filter(l=>l&&!/^a=(extmap|msid-semantic|ice-options)/.test(l)).join('\r\n')+'\r\n'}
 function waitIce(pc){return new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,3000);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})})}
 function newPC(cert){const pc=new RTCPeerConnection(cert?{iceServers:ICE,certificates:[cert]}:{iceServers:ICE});
@@ -1127,9 +1141,9 @@ function netUI(step,arg){if(!NUI){NUI=document.createElement('div');NUI.id='netu
   on('cp',copy);on('sh',share);
   const RS=arg&&arg.restore;
   if(step==='host'){on('ps',()=>paste('ans'));if(RS&&RS.ans)$('ans').value=RS.ans;netHost(RS).then(c=>{$('code').value=c;st(RS?'Страница перезагрузилась — код тот же, продолжай':'Ждём код друга…')}).catch(e=>st(netErr(e)));
-    on('go',async()=>{try{st('Подключаюсь…');await netHostAnswer($('ans').value);st('Подключаюсь… (если долго — оба проверьте интернет)')}catch(_){st('Это не тот код. Нужен ОТВЕТНЫЙ код друга.')}})}
+    on('go',async()=>{try{st('Подключаюсь…');await netHostAnswer($('ans').value);st('Подключаюсь… (если долго — оба проверьте интернет)')}catch(e){st(e&&e.message==='kind'?'Это твой же код. Нужен ОТВЕТНЫЙ код друга.':'Код вставлен не целиком. Пусть друг нажмёт КОПИРОВАТЬ и пришлёт снова — вставь всё сообщение.')}})}
   if(step==='join'){on('ps',()=>paste('off'));if(RS){$('off').value=RS.off;$('step2').style.display='';netJoin(RS.off,RS).then(c=>{$('code').value=c;st('Страница перезагрузилась — код тот же. Отправь его другу, если ещё не отправил.')}).catch(e=>st(netErr(e)))}
-    on('go',async()=>{try{st('Создаю ответный код…');const c=await netJoin($('off').value);$('step2').style.display='';$('code').value=c;st('Отправь ответный код. Бой начнётся сам, когда друг его вставит.')}catch(e){st(e&&e.message==='code'||e&&e.message==='kind'?'Это не тот код. Вставь код, который создал друг.':netErr(e))}})}}
+    on('go',async()=>{try{st('Создаю ответный код…');const c=await netJoin($('off').value);$('step2').style.display='';$('code').value=c;st('Отправь ответный код. Бой начнётся сам, когда друг его вставит.')}catch(e){st(e&&e.message==='kind'?'Это ответный код, а нужен код, который СОЗДАЛ друг.':e&&(e.message==='code'||e.message==='broken')?'Код вставлен не целиком. Пусть друг нажмёт КОПИРОВАТЬ и пришлёт снова — вставь всё сообщение.':netErr(e))}})}}
 {const pad=document.getElementById('pad');
  const send=(type,code)=>dispatchEvent(new KeyboardEvent(type,{code,bubbles:true}));
  for(const b of pad.querySelectorAll('button')){const k=b.dataset.k;
