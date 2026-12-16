@@ -47,7 +47,7 @@ b{color:#d6c9b1;font-weight:400}
 #netui button:active{background:#a3122a;color:#ece2cc}#netui button.big{padding:14px 8px}#netui button.hot{border-color:#a3122a;color:#ece2cc}
 #rot{position:fixed;inset:0;display:none;place-items:center;background:#070505;color:#cfc1a6;text-align:center;z-index:9;padding:24px;font-size:12px}
 @media (pointer:coarse){main{padding:0;gap:0;height:100dvh}main p{display:none}canvas{width:min(100vw,calc(100dvh*16/9));box-shadow:none;border-radius:0}}
-#fs{position:fixed;top:8px;left:8px;z-index:6;display:none;width:46px;height:46px;border:2px solid #a49a80;border-radius:10px;background:rgba(7,5,5,.6);color:#ece2cc;font:20px system-ui;touch-action:manipulation}
+#fs{position:fixed;top:8px;left:8px;z-index:10;display:none;width:46px;height:46px;border:2px solid #a49a80;border-radius:10px;background:rgba(7,5,5,.6);color:#ece2cc;font:20px system-ui;touch-action:manipulation}
 @media (pointer:coarse){#fs.on{display:block}}
 #pad{padding:0 max(6px,env(safe-area-inset-left)) calc(max(6px,env(safe-area-inset-bottom)) + 14px)}
 @media (pointer:coarse) and (orientation:portrait){#rot{display:grid}}
@@ -102,7 +102,7 @@ function dither(cx2=c,DW=LW,DH=LH,amp=1,L=LUT){
 
 
 /* ---- assets ---- */
-const BUILD='105',VQ=BUILD==='dev'?'':'?v='+BUILD,BOOTIMG=[];
+const BUILD='106',VQ=BUILD==='dev'?'':'?v='+BUILD,BOOTIMG=[];
 const img=(s,lazy)=>{const i=new Image();i.src=s+VQ;if(!lazy)BOOTIMG.push(i);return i};
 const KH=img('kachan_head_hd.png'),KBN=img('kaban_card.jpg'),KBH=img('kaban_head_hd.png'),KBB=img('kaban_body.png'),KZ=img('karz_card.jpg'),KZH=img('karz_head_hd.png'),KZB=img('karz_body.png'),KB=img('kachan_body.png'),KF=img('kachan_front_full.png'),KBG=img('kachan_card.jpg'),KRC=img('korean_card.jpg'),KRH=img('korean_head_hd.png'),BZC=img('bezos_card.jpg'),BZH=img('bezos_head_hd.png'),GJC=img('georg_card.jpg'),GJH=img('georg_head_hd.png'),STC=img('starshak_card.jpg'),STH=img('starshak_head_hd.png');
 let SIL=null,INFO=[],HEADS=[],HDok=true,CUR=0;
@@ -1116,7 +1116,9 @@ function netUI(step,arg){if(!NUI){NUI=document.createElement('div');NUI.id='netu
  const fs=document.getElementById('fs');
  const goFull=()=>{const el=document.documentElement;try{const p=(el.requestFullscreen||el.webkitRequestFullscreen).call(el,{navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}}).catch(()=>{})}catch(_){}};
  fs.addEventListener('click',goFull);
- addEventListener('pointerdown',()=>{if(TOUCH&&!document.fullscreenElement&&!matchMedia('(display-mode: browser)').matches)goFull()},{once:true});
+ // every tap on the game brings full screen back (after switching to Telegram to send a code, etc.) — not taps on the code fields/buttons
+ addEventListener('pointerdown',e=>{if(TOUCH&&!document.fullscreenElement&&!(e.target.closest&&e.target.closest('#netui textarea,#netui button,#fs')))goFull()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)fs.classList.toggle('on',TOUCH&&!document.fullscreenElement)});
  setInterval(()=>{pad.classList.toggle('on',TOUCH&&mode==='fight');pad.classList.toggle('solo',VS==='bot'||NET.on);fs.classList.toggle('on',!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)},300);
  addEventListener('contextmenu',e=>e.preventDefault());}
 function wrap(t,max){const out=[];for(const para of t.split('\n')){let line='';for(const w of para.split(' ')){const tryl=line?line+' '+w:w;if(ctx.measureText(tryl).width>max&&line){out.push(line);line=w}else line=tryl}out.push(line)}return out}
