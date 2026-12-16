@@ -102,7 +102,7 @@ function dither(cx2=c,DW=LW,DH=LH,amp=1,L=LUT){
 
 
 /* ---- assets ---- */
-const BUILD='109',VQ=BUILD==='dev'?'':'?v='+BUILD,BOOTIMG=[];
+const BUILD='110',VQ=BUILD==='dev'?'':'?v='+BUILD,BOOTIMG=[];
 const img=(s,lazy)=>{const i=new Image();i.src=s+VQ;if(!lazy)BOOTIMG.push(i);return i};
 const KH=img('kachan_head_hd.png'),KBN=img('kaban_card.jpg'),KBH=img('kaban_head_hd.png'),KBB=img('kaban_body.png'),KZ=img('karz_card.jpg'),KZH=img('karz_head_hd.png'),KZB=img('karz_body.png'),KB=img('kachan_body.png'),KF=img('kachan_front_full.png'),KBG=img('kachan_card.jpg'),KRC=img('korean_card.jpg'),KRH=img('korean_head_hd.png'),BZC=img('bezos_card.jpg'),BZH=img('bezos_head_hd.png'),GJC=img('georg_card.jpg'),GJH=img('georg_head_hd.png'),STC=img('starshak_card.jpg'),STH=img('starshak_head_hd.png');
 let SIL=null,INFO=[],HEADS=[],HDok=true,CUR=0;
@@ -340,6 +340,7 @@ function menuScreen(){
     txt(t,x,y+1,8,sel?'#ece2cc':'#a49a80','center');
     if(sel&&Math.sin(T*4)>0){txt('>',x-w/2-12,y+1,8,'#c0221a','center');txt('<',x+w/2+12,y+1,8,'#c0221a','center')}});
   if(Math.random()<.012){c.fillStyle='rgba(0,0,0,.65)';c.fillRect(0,0,LW,LH)}
+  c.globalAlpha=.5;txt('v'+BUILD,LW-6,LH-8,8,'#857b68','right',false);c.globalAlpha=1
 }
 /* ---- settings: sections -> sound -> one fighter's lines ---- */
 const SETM=['set','snd','sndc'],SECT=['ЗВУК'];
@@ -1054,7 +1055,7 @@ function netClose(bye,ui=true){if(bye)netSend({t:'bye'});try{NET.pc&&NET.pc.clos
   Object.assign(NET,{on:false,pc:null,g:null,c:null,q:[],ready:false,remReady:false});if(ui)netUI(null)}
 function netConnected(){if(NET.on)return;NET.on=true;nsSet(null);NET.rtt=NET.rtt||80;VS='pvp';
   NET.pingT=setInterval(()=>{if(mode!=='fight')netSend({t:'p',ts:performance.now()})},700);netUI(null);P.forEach(p=>{p.locked=false});netToSelect(false)}
-function netLost(){if(!NET.pc)return;const was=NET.on;netClose(false);if(was||mode==='net'){mode='net';netUI('lost')}}
+function netLost(){if(!NET.pc)return;if(!NET.on){netRevive();return}netClose(false);mode='net';netUI('lost')}   // only a real, established link can be 'lost'
 function netLeave(){netClose(true);mode='play';mt=0}
 function netToSelect(resetOther){mode='select';mt=0;turn=NET.me;const p=P[NET.me];p.locked=false;p.a=0;p.info=false;if(resetOther)P[1-NET.me].locked=false;netSel()}
 function netSel(){netSend({t:'sel',i:P[NET.me].i,l:P[NET.me].locked})}
@@ -1112,9 +1113,9 @@ function netUI(step,arg){if(!NUI){NUI=document.createElement('div');NUI.id='netu
   if(!step){NUI.style.display='none';NUI.innerHTML='';return}NUI.style.display='flex';
   const B=(id,t,cls='')=>`<button id="${id}" class="${cls}">${t}</button>`,TA=(id,ro,ph)=>`<textarea id="${id}" ${ro?'readonly':''} spellcheck="false" placeholder="${ph||''}"></textarea>`;
   const H={home:`<h1>ОНЛАЙН</h1><p>Один создаёт бой, второй подключается. Кодами обмениваетесь один раз — потом играете сколько хотите.</p>${B('nh','СОЗДАТЬ БОЙ','big')}${B('nj','ПОДКЛЮЧИТЬСЯ','big')}${B('nb','НАЗАД')}`,
-    host:`<h1>СОЗДАТЬ БОЙ</h1><p class="s1">1. Отправь этот код другу</p>${TA('code',1,'создаю код…')}<div class="row">${B('cp','КОПИРОВАТЬ')}${B('sh','ПОДЕЛИТЬСЯ')}</div>
+    host:`<h1>СОЗДАТЬ БОЙ <small style="font:8px monospace;color:#5d5346">v${BUILD}</small></h1><p class="s1">1. Отправь этот код другу</p>${TA('code',1,'создаю код…')}<div class="row">${B('cp','КОПИРОВАТЬ')}${B('sh','ПОДЕЛИТЬСЯ')}</div>
       <p class="s1">2. Вставь код, который пришлёт друг</p>${TA('ans',0,'код друга')}<div class="row">${B('ps','ВСТАВИТЬ')}${B('go','ПОДКЛЮЧИТЬ','hot')}</div><p id="st"></p>${B('nb','НАЗАД')}`,
-    join:`<h1>ПОДКЛЮЧИТЬСЯ</h1><p class="s1">1. Вставь код друга</p>${TA('off',0,'код друга')}<div class="row">${B('ps','ВСТАВИТЬ')}${B('go','ДАЛЕЕ','hot')}</div>
+    join:`<h1>ПОДКЛЮЧИТЬСЯ <small style="font:8px monospace;color:#5d5346">v${BUILD}</small></h1><p class="s1">1. Вставь код друга</p>${TA('off',0,'код друга')}<div class="row">${B('ps','ВСТАВИТЬ')}${B('go','ДАЛЕЕ','hot')}</div>
       <div id="step2" style="display:none"><p class="s1">2. Отправь другу этот ответный код</p>${TA('code',1,'создаю код…')}<div class="row">${B('cp','КОПИРОВАТЬ')}${B('sh','ПОДЕЛИТЬСЯ')}</div></div><p id="st"></p>${B('nb','НАЗАД')}`,
     lost:`<h1>СВЯЗЬ ПОТЕРЯНА</h1><p>Соединение с другом оборвалось.</p>${B('nh','СОЗДАТЬ НОВЫЙ БОЙ','big')}${B('nj','ПОДКЛЮЧИТЬСЯ','big')}${B('nb','В МЕНЮ')}`};
   NUI.innerHTML=`<div class="box">${H[step]}</div>`;const $=id=>NUI.querySelector('#'+id),st=t=>{const e=$('st');if(e)e.textContent=t};
