@@ -1,0 +1,42 @@
+{
+ "name": "КАМБАТ",
+ "short_name": "КАМБАТ",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "landscape",
+ "background_color": "#070505",
+ "theme_color": "#070505",
+ "lang": "ru",
+ "icons": [
+  {
+   "src": "icon2-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon2-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon2-mask-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icon2-mask-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "id": "./",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ]
+}
