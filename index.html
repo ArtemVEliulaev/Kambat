@@ -109,7 +109,7 @@ function dither(cx2=c,DW=LW,DH=LH,amp=1,L=LUT){
 
 
 /* ---- assets ---- */
-const BUILD='116',VQ=BUILD==='dev'?'':'?v='+BUILD,BOOTIMG=[];
+const BUILD='117',VQ=BUILD==='dev'?'':'?v='+BUILD,BOOTIMG=[];
 const img=(s,lazy)=>{const i=new Image();i.src=s+VQ;if(!lazy)BOOTIMG.push(i);return i};
 const PRC=img('pryanik_card.jpg'),PRH=img('pryanik_head_hd.png'),KH=img('kachan_head_hd.png'),KBN=img('kaban_card.jpg'),KBH=img('kaban_head_hd.png'),KBB=img('kaban_body.png'),KZ=img('karz_card.jpg'),KZH=img('karz_head_hd.png'),KZB=img('karz_body.png'),KB=img('kachan_body.png'),KF=img('kachan_front_full.png'),KBG=img('kachan_card.jpg'),KRC=img('korean_card.jpg'),KRH=img('korean_head_hd.png'),BZC=img('bezos_card.jpg'),BZH=img('bezos_head_hd.png'),GJC=img('georg_card.jpg'),GJH=img('georg_head_hd.png'),STC=img('starshak_card.jpg'),STH=img('starshak_head_hd.png');
 let SIL=null,INFO=[],HEADS=[],HDok=true,CUR=0;
@@ -125,7 +125,7 @@ const F=[
   {name:'ДЖЕФ БЕЗОС',about:'Железный: крови у него нет, он терминатор.\nБить по нему больно: каждый твой чистый удар может отдать урон тебе самому.',bg:BZC,baked:true,hd:{img:BZH,x:140,y:54,w:49,h:75}},
   {name:'ДЖОРДЖИК',about:'Вечно повторяет одни и те же шутки, поэтому когда он выдаёт что-то новое, все кайфуют.\nБей комбо: каждый следующий удар серии сильнее на 10%, до +40%. Один и тот же удар можно повторить максимум два раза подряд, третий такой же обрывает комбо.',bg:GJC,baked:true,hd:{img:GJH,x:140,y:56,w:56,h:78}},
   {name:'СТАРШАК',about:'Бьёт так, что звенит в ушах: урон его ударов заметно выше, чем у всех.\nНо блок у него слабый: ломается быстро и пропускает больше урона.',bg:STC,baked:true,hd:{img:STH,x:159,y:50,w:42,h:42}},
-  {name:'ПРЯНИК',about:'Футболист: бьёт только ногами. Прямая нога вместо джеба, вертушка вместо хука. В блоке ходит, а не скользит.\nВыносливость, натренированная на футболе: стамины больше, она быстрее восстанавливается, а удары тратят её меньше.',bg:PRC,baked:true,hd:{img:PRH,x:155,y:79,w:40,h:44}},
+  {name:'ПРЯНИК',about:'Футболист: бьёт только ногами. Прямая нога вместо джеба, вертушка вместо хука. В блоке ходит, а не скользит.\nВыносливость, натренированная на футболе: стамина восстанавливается быстрее, а удары тратят её меньше.',bg:PRC,baked:true,hd:{img:PRH,x:155,y:79,w:40,h:44}},
 ];
 
 /* ---- helpers ---- */
@@ -501,7 +501,7 @@ const RCH=(f,a)=>fistOf(f,a)+22+SIN(f);   // for the bot: how far it can strike 
 STAT.push({spd:1,pow:1,dodge:0,undying:0,iron:.3,gapF:6,top:'#d8d4cc',pants:'#141418',shoe:'#0b0b0d',skin:'#d8b294'});
 STAT.push({spd:1,pow:1,dodge:0,undying:0,combo:1,top:'#16161a',pants:'#121216',shoe:'#a07850',skin:'#d8b294'});
 STAT.push({spd:.95,pow:1.45,dodge:0,undying:0,guard:2.6,leak:.4,top:'#141418',pants:'#121216',shoe:'#0b0b0d',skin:'#d8b294'});
-STAT.push({spd:1,pow:1,dodge:0,undying:0,stam:1,stepX:22,top:'#141418',pants:'#121216',shoe:'#0b0b0d',skin:'#d8b294'});   // Pryanik: stamina from football
+STAT.push({spd:1,pow:1,dodge:0,undying:0,stam:1,stepX:22,kick:1,top:'#141418',pants:'#121216',shoe:'#0b0b0d',skin:'#d8b294'});   // Pryanik: stamina from football
 const NORMST={spd:1,pow:1,dodge:0,undying:0,tough:1,guard:1};
 const ST=f=>f.nose?{...STAT[f.i],...NORMST}:STAT[f.i];
 const ATK={
@@ -580,7 +580,7 @@ function rigInfo(R){const K=R.K,L=n=>D(R[n].a,R[n].b)*K;let fh=11;
   if(R.shoe_b){const s=pim(R.shoe_b.img);if(ok(s))fh=(s.naturalHeight-R.shoe_b.ank[1]-2)*K}else{const s=pim(R.shin_b.img);if(ok(s))fh=(s.naturalHeight-R.shin_b.ankle-3)*K}
   return{K,ua:L('uarm_b'),fa:L('farm_b'),hl:R.hand_b?L('hand_b'):0,th:L('thigh_b'),sn:L('shin_b'),fh}}
 /* ---- fighters ---- */
-function fighter(i,x,fc){return{i,x,face:fc,head:100,headMax:100,blk:100,blkMax:100,st:STAT[i]&&STAT[i].stam?130:100,stMax:STAT[i]&&STAT[i].stam?130:100,atk:null,at:0,done:false,hit:0,hitMax:.2,broken:0,ko:0,
+function fighter(i,x,fc){return{i,x,face:fc,head:100,headMax:100,blk:100,blkMax:100,st:100,stMax:100,atk:null,at:0,done:false,hit:0,hitMax:.2,broken:0,ko:0,
   undying:STAT[i].undying,mv:0,flash:0,pops:[],ps:null,
   feet:[{x:x+fc*27,from:0,to:0,t:1,lift:0},{x:x-fc*29,from:0,to:0,t:1,lift:0}]}}
 
@@ -599,7 +599,7 @@ function pop(f,t){if(MUTE)return;f.pops.push({t,a:0})}
 function attack(f,type){
   if(!FT||FT.phase!=='fight'||f.ko||f.atk||f.hit>0||f.cd>0)return;
   const a=ATK[type];if(f.st<a.cost*.5){pop(f,'НЕТ СТАМИНЫ');return}
-  f.stAt=f.st;f.st=Math.max(0,f.st-a.cost*(STAT[f.i].stam?.75:1));if(f.st<=0){f.stMax=Math.max(55,f.stMax-4);pop(f,'ВЫДОХСЯ')}
+  f.stAt=f.st;f.st=Math.max(0,f.st-a.cost*(STAT[f.i].stam?.8:1));if(f.st<=0){f.stMax=Math.max(55,f.stMax-4);pop(f,'ВЫДОХСЯ')}
   if(STAT[f.i].combo){const fresh=FT.pt-(f.lastT??-9)<1.6;f.rep=fresh&&f.lastAtk===type?(f.rep||1)+1:1;   // same punch: at most twice in a row
     f.combo=fresh&&f.rep<=2?(f.combo||0)+1:1;if(f.combo>=2)pop(f,'КОМБО x'+f.combo);f.lastAtk=type;f.lastT=FT.pt}
   f.atk=type;f.at=0;f.done=false;f.at0=(f.at0||0)+1;const V=VOX[f.i];if(V)say('f'+f.side,V.hit,{chance:type==='hook'?.6:.3,gap:1.2,rest:.5,kind:'hit',vol:V.vol||1})}
@@ -647,7 +647,7 @@ function tryHit0(f,o,a){
   const bm=(f.ai&&AIP[DIFF].dmgOut||1)*(o.ai&&AIP[DIFF].dmgIn||1)*(S.combo?1+Math.min(.4,.1*Math.max(0,(f.combo||1)-1)):1);
   let dmg=bm*a.dmg*S.pow*(.45+SR()*1.1)*(crit?1.9:1)*(.15+1.0*Math.min(1,f.stAt/70))*(SO.tough||1);dmg=Math.min(dmg,38);
   if(!o.blocking&&SO.dodge&&SR()<SO.dodge){pop(o,'УВЕРНУЛСЯ');o.x-=o.face*12;return}
-  if(o.blocking){o.blk-=dmg*.95*(SO.guard||1);o.blkMax=Math.max(15,o.blkMax-dmg*.06*(SO.guard||1));dmg*=(SO.leak||.1);o.hitBlk=true;o.jolt=.14;buzz(12);say('x'+o.side,'sfx_punch',{force:true,vol:.18});o.x-=o.face*a.kb*.5;
+  if(o.blocking){const K=S.kick;o.blk-=dmg*.95*(SO.guard||1);o.blkMax=Math.max(15,o.blkMax-dmg*.06*(SO.guard||1));dmg*=(SO.leak||.1);o.hitBlk=true;o.jolt=K?.24:.14;buzz(K?28:12);say('x'+o.side,'sfx_punch',{force:true,vol:K?.34:.18});o.x-=o.face*a.kb*(K?1.3:.5);if(K){FT.stop=Math.max(FT.stop||0,a===ATK.hook?.07:.045)}   // a kick into the guard has to be felt
     if(o.blk<=0){o.blk=0;o.broken=3;o.blocking=false;pop(o,'БЛОК СЛОМАН')}}
   else{FT.stop=Math.max(FT.stop||0,crit?.08:a===ATK.hook?.05:0);hitFx(o,dmg,crit,SO.iron);buzz(crit?[0,70,40,70]:Math.round(25+dmg*2));if(SO.iron){sparks(o,dmg);const VM=VOX[o.i];if(VM&&VM.metal)say('m'+o.side,VM.metal,{force:true,vol:crit?1.5:1.2})}else{splat(o,dmg,crit);say('x'+o.side,'sfx_punch',{force:true,vol:crit?.36:.24})}o.hitBlk=false;o.hit=a.hs*(crit?1.6:1);o.hitMax=o.hit;o.x-=o.face*a.kb*(crit?1.8:1);o.flash=crit?.2:.1;o.since=0;if(crit)pop(o,'ТЯЖЁЛЫЙ');
     if(SO.iron&&!f.ko&&SR()<SO.iron){const back=dmg*.45;f.head=Math.max(1,f.head-back*1.6);f.headMax=Math.max(8,f.headMax-back*.1);f.hit=.28;f.hitMax=.28;f.hitBlk=false;f.since=0;f.flash=.15;pop(f,'ПО ЖЕЛЕЗУ!');const V=VOX[f.i];if(V)say('f'+f.side,V.pain,{chance:.8,gap:1,kind:'pain',force:true})}
@@ -732,7 +732,7 @@ function upd(f,o,dt,ctl){
     if(!f.done&&f.at>=t0){f.done=true;f.x+=f.face*a.lunge;tryHit(f,o,a)}
     if(f.at>=t0+t1+t2){f.cd=a.cd;f.atk=null}}
   f.cd=Math.max(0,(f.cd||0)-dt);f.since=(f.since||0)+dt;
-  if(live){f.st=Math.min(f.stMax,f.st+(f.atk?0:f.blocking?11:32)*(STAT[f.i].stam?1.5:1)*dt*(f.ai&&AIP[DIFF].stRegen||1));
+  if(live){f.st=Math.min(f.stMax,f.st+(f.atk?0:f.blocking?11:32)*(STAT[f.i].stam?1.15:1)*dt*(f.ai&&AIP[DIFF].stRegen||1));
     f.head=Math.min(f.headMax,f.head+(f.since>.6?13:2)*dt);f.blk=Math.min(f.blkMax,f.blk+(f.broken>0?9:5)*dt)}
 }
 function simTick(dt){let slow=FT.nose&&FT.nose.t<.7?.3:1;if(FT.stop>0){FT.stop-=dt;slow=0}else if(FT.hold>0){FT.hold-=dt;slow=.2}if(FT.nose)FT.nose.t+=dt;fightUpdate(dt*slow);return slow}
