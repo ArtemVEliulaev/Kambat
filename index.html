@@ -109,7 +109,7 @@ function dither(cx2=c,DW=LW,DH=LH,amp=1,L=LUT){
 
 
 /* ---- assets ---- */
-const BUILD='117',VQ=BUILD==='dev'?'':'?v='+BUILD,BOOTIMG=[];
+const BUILD='118',VQ=BUILD==='dev'?'':'?v='+BUILD,BOOTIMG=[];
 const img=(s,lazy)=>{const i=new Image();i.src=s+VQ;if(!lazy)BOOTIMG.push(i);return i};
 const PRC=img('pryanik_card.jpg'),PRH=img('pryanik_head_hd.png'),KH=img('kachan_head_hd.png'),KBN=img('kaban_card.jpg'),KBH=img('kaban_head_hd.png'),KBB=img('kaban_body.png'),KZ=img('karz_card.jpg'),KZH=img('karz_head_hd.png'),KZB=img('karz_body.png'),KB=img('kachan_body.png'),KF=img('kachan_front_full.png'),KBG=img('kachan_card.jpg'),KRC=img('korean_card.jpg'),KRH=img('korean_head_hd.png'),BZC=img('bezos_card.jpg'),BZH=img('bezos_head_hd.png'),GJC=img('georg_card.jpg'),GJH=img('georg_head_hd.png'),STC=img('starshak_card.jpg'),STH=img('starshak_head_hd.png');
 let SIL=null,INFO=[],HEADS=[],HDok=true,CUR=0;
@@ -125,7 +125,7 @@ const F=[
   {name:'ДЖЕФ БЕЗОС',about:'Железный: крови у него нет, он терминатор.\nБить по нему больно: каждый твой чистый удар может отдать урон тебе самому.',bg:BZC,baked:true,hd:{img:BZH,x:140,y:54,w:49,h:75}},
   {name:'ДЖОРДЖИК',about:'Вечно повторяет одни и те же шутки, поэтому когда он выдаёт что-то новое, все кайфуют.\nБей комбо: каждый следующий удар серии сильнее на 10%, до +40%. Один и тот же удар можно повторить максимум два раза подряд, третий такой же обрывает комбо.',bg:GJC,baked:true,hd:{img:GJH,x:140,y:56,w:56,h:78}},
   {name:'СТАРШАК',about:'Бьёт так, что звенит в ушах: урон его ударов заметно выше, чем у всех.\nНо блок у него слабый: ломается быстро и пропускает больше урона.',bg:STC,baked:true,hd:{img:STH,x:159,y:50,w:42,h:42}},
-  {name:'ПРЯНИК',about:'Футболист: бьёт только ногами. Прямая нога вместо джеба, вертушка вместо хука. В блоке ходит, а не скользит.\nВыносливость, натренированная на футболе: стамина восстанавливается быстрее, а удары тратят её меньше.',bg:PRC,baked:true,hd:{img:PRH,x:155,y:79,w:40,h:44}},
+  {name:'ПРЯНИК',about:'Футболист, бьёт только ногами.\nВыносливый: стамина восстанавливается быстрее, удары тратят её меньше.',bg:PRC,baked:true,hd:{img:PRH,x:155,y:79,w:40,h:44}},
 ];
 
 /* ---- helpers ---- */
