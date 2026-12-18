@@ -109,7 +109,7 @@ function dither(cx2=c,DW=LW,DH=LH,amp=1,L=LUT){
 
 
 /* ---- assets ---- */
-const BUILD='114',VQ=BUILD==='dev'?'':'?v='+BUILD,BOOTIMG=[];
+const BUILD='115',VQ=BUILD==='dev'?'':'?v='+BUILD,BOOTIMG=[];
 const img=(s,lazy)=>{const i=new Image();i.src=s+VQ;if(!lazy)BOOTIMG.push(i);return i};
 const PRC=img('pryanik_card.jpg'),PRH=img('pryanik_head_hd.png'),KH=img('kachan_head_hd.png'),KBN=img('kaban_card.jpg'),KBH=img('kaban_head_hd.png'),KBB=img('kaban_body.png'),KZ=img('karz_card.jpg'),KZH=img('karz_head_hd.png'),KZB=img('karz_body.png'),KB=img('kachan_body.png'),KF=img('kachan_front_full.png'),KBG=img('kachan_card.jpg'),KRC=img('korean_card.jpg'),KRH=img('korean_head_hd.png'),BZC=img('bezos_card.jpg'),BZH=img('bezos_head_hd.png'),GJC=img('georg_card.jpg'),GJH=img('georg_head_hd.png'),STC=img('starshak_card.jpg'),STH=img('starshak_head_hd.png');
 let SIL=null,INFO=[],HEADS=[],HDok=true,CUR=0;
@@ -822,7 +822,7 @@ function rimLight(w,h){rbuf.width=w;rbuf.height=h;rx2.globalCompositeOperation='
 function sprPick(f){const M=SPRM[f.i],S=ST(f),k=Math.pow(1/S.spd,.7);let a='idle',fi=0;
   const pp=(t,n)=>{const p=Math.floor(t)%(2*n-2);return p<n?p:2*n-2-p};
   if(f.ko){a='hit';fi=M.hit.peak}
-  else if(FT&&FT.winner===f&&(FT.phase==='ko'||FT.phase==='end')&&!(f.atk&&(FT.stop>0||FT.hold>0))){a='win';const L=M.win.lp||10,t=Math.max(0,(FT.phase==='ko'?FT.pt:FT.pt+KOEND)-(M.win.late||0))*(M.win.fps||14),n=M.win.n;if(M.win.loopAll){f.winLoop=Math.floor(t/n);fi=Math.floor(t)%n}else fi=t<n?Math.floor(t):n-L+pp(t-n,L)}
+  else if(FT&&FT.winner===f&&(FT.phase==='ko'||FT.phase==='end')&&!(f.atk&&(FT.stop>0||FT.hold>0))){a='win';const L=M.win.lp||10,t=Math.max(0,(FT.phase==='ko'?FT.pt:FT.pt+KOEND)-(M.win.late||0))*(M.win.fps||14),n=M.win.n;if(M.win.loopAll){f.winLoop=Math.floor(t/n);fi=Math.floor(t)%n}else if(M.win.loopFrom!=null){const q=Math.floor(t),lf=M.win.loopFrom;fi=q<n?q:lf+(q-n)%(n-lf)}else fi=t<n?Math.floor(t):n-L+pp(t-n,L)}
   else if(f.atk){a=f.atk;const A=ATK[f.atk],t0=A.t[0]*k,t1=A.t[1]*k,t2=A.t[2]*k,m=M[a],pk=m.peak,t=f.at;
     fi=t<t0?Math.round(pk*t/t0):t<t0+t1?pk:Math.min(m.n-1,Math.round(pk+(m.n-1-pk)*(t-t0-t1)/t2))}
   else if(f.hit>0&&f.hitBlk&&!f.blocking){a='block';fi=M.block.up}
@@ -833,7 +833,7 @@ function sprPick(f){const M=SPRM[f.i],S=ST(f),k=Math.pow(1/S.spd,.7);let a='idle
   else{const it=(FT&&FT.net?FT.simT||0:T)*12+f.i*7;fi=M.idle.loop?Math.floor(it)%M.idle.n:pp(it,M.idle.n)}   // Pryanik's stance is a true loop (ping-pong made it twitch)   // online: sim clock, so both phones pick the same idle frame (it moves the head)
   return[a,Math.max(0,Math.min(M[a].n-1,fi))]}
 function drawSprite(f){const[a,fi]=sprPick(f),m=SPRM[f.i][a],im=SPRI[f.i][a];
-  sbuf.width=m.cw;sbuf.height=m.ch;sx2.clearRect(0,0,m.cw,m.ch);sx2.drawImage(im,fi*m.cw,0,m.cw,m.ch,0,0,m.cw,m.ch);rimLight(m.cw,m.ch);
+  sbuf.width=m.cw;sbuf.height=m.ch;sx2.clearRect(0,0,m.cw,m.ch);sx2.drawImage(im,m.cols?(fi%m.cols)*m.cw:fi*m.cw,m.cols?Math.floor(fi/m.cols)*m.ch:0,m.cw,m.ch,0,0,m.cw,m.ch);rimLight(m.cw,m.ch);
   const lv=f.blood||0;if(lv>.01){const[hx,hy,hr]=m.head[fi];sx2.globalCompositeOperation='source-atop';
     if(!f.spl){const r=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(31+f.i*7+(f.side||0)*13);f.spl=[];
       for(let n=0;n<150;n++){const drip=n%11===5,ang=r()*6.283,d=Math.pow(r(),.8)*1.05;
